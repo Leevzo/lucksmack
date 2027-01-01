@@ -1310,7 +1310,7 @@
       box-shadow: none !important;
     }
 
-    /* PERSISTENT TOP-RIGHT CONTROLS (SKIP INTRO + LIGHT/DARK) — VISIBLE THE WHOLE TIME */
+    /* PERSISTENT TOP-RIGHT CONTROL (PIXEL SUN / MOON THEME TOGGLE) — VISIBLE THE WHOLE TIME */
     @media (max-width: 560px) { #ls-persistent-bar { top: 34px !important; right: 10px !important; } }
     #ls-persistent-bar {
       position: fixed;
@@ -1319,32 +1319,34 @@
       z-index: 9998;
       display: flex;
       align-items: center;
-      gap: 14px;
       pointer-events: auto;
     }
     #ls-persistent-bar button {
       background: transparent;
       border: none;
-      padding: 4px 2px;
-      font-family: "W95FA", monospace;
-      font-size: 13px;
-      letter-spacing: 0.06em;
-      text-transform: lowercase;
-      color: rgba(230, 230, 230, 0.58);
+      padding: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 0;
+      color: rgba(230, 230, 230, 0.72);
       cursor: pointer;
-      white-space: nowrap;
-      transition: color 160ms ease, text-shadow 160ms ease;
+      transition: color 140ms ease;
+    }
+    #ls-persistent-bar button svg {
+      display: block;
+      width: 22px;
+      height: 22px;
+      shape-rendering: crispEdges;
     }
     #ls-persistent-bar button:hover {
       color: #FFD670;
-      text-shadow: 0 0 10px rgba(255, 214, 112, 0.5);
     }
     html:not(.dark) #ls-persistent-bar button {
-      color: rgba(25, 25, 30, 0.65);
+      color: rgba(25, 25, 30, 0.72);
     }
     html:not(.dark) #ls-persistent-bar button:hover {
       color: #B45309;
-      text-shadow: none;
     }
 
     /* PREVENT RAPID CLICKING FROM HIGHLIGHTING TEXT & PREVENT ANY WORD FROM SPLITTING ACROSS LINES */
@@ -2869,8 +2871,7 @@
   <canvas id="ls-portal-swallow" aria-hidden="true"></canvas>
   <div id="ls-traveler-badge" aria-hidden="true"></div>
   <div id="ls-persistent-bar" aria-label="Controls">
-    <button type="button" id="ls-skip-intro-btn">skip intro</button>
-    <button type="button" id="ls-theme-btn">light</button>
+    <button type="button" id="ls-theme-btn" aria-label="Switch to light mode" title="Switch to light mode"><svg viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="5" y="0" width="1" height="2"/><rect x="2" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="4" y="3" width="3" height="1"/><rect x="3" y="4" width="5" height="3"/><rect x="0" y="5" width="2" height="1"/><rect x="9" y="5" width="2" height="1"/><rect x="4" y="7" width="3" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="5" y="9" width="1" height="2"/></svg></button>
   </div>
   <section id="opening-stage" aria-label="LuckSmack">
     <!-- 1. TITLE: solid twinkling gold Scream 'MYTHY' over 'MYTH' -->
@@ -5702,48 +5703,15 @@ const LAMP_ART = [
       });
     }
 
-    // Persistent top-right controls (visible across every stage!)
+    // Persistent top-right theme toggle (visible across every stage!)
     (function wirePersistentBar() {
       const themeBtn = document.getElementById("ls-theme-btn");
-      const skipBtn = document.getElementById("ls-skip-intro-btn");
       if (themeBtn) {
         themeBtn.addEventListener("click", () => {
           ensureAudio(); playTick("detent");
           const isDark = document.documentElement.classList.contains("dark");
           applyTheme(!isDark);
           if (typeof lsActiveBoardRedraw === "function") lsActiveBoardRedraw();
-        });
-      }
-      if (skipBtn) {
-        skipBtn.addEventListener("click", () => {
-          ensureAudio(); playTick("gold");
-          lotState.active = false;
-          postPortalToken++;
-          postPortalSkipResolve = null;
-          lsActiveSkip = null;
-          lsTypeRunId++;
-
-          const sw = document.getElementById("ls-portal-swallow");
-          if (sw) sw.classList.remove("active");
-
-          if (!G.vows.name) {
-            G.vows.rawName = "Traveler";
-            G.vows.name = "Traveler";
-          }
-
-          const activePanel = document.querySelector(".open-panel.active")?.id;
-          if (activePanel === "panel-path") {
-            const centerSlot = document.querySelector("#path-triad .triad-slot.center");
-            G.pathKey = (centerSlot && centerSlot.dataset.path) || G.pathKey || "sun_faith";
-            enterRitualHookChat();
-          } else {
-            document.querySelectorAll(".open-panel").forEach(p => p.classList.remove("active"));
-            if (typeof renderPathTopTitle === "function") renderPathTopTitle(G.vows.name || "Traveler");
-            setOpeningState("PATH_CHOICE_3_SPRITES");
-            const pp = document.getElementById("panel-path");
-            if (pp) pp.classList.add("active");
-            if (typeof renderHeroStage === "function") renderHeroStage(false);
-          }
         });
       }
     })();
@@ -6043,8 +6011,6 @@ const LAMP_ART = [
       const who = getTravelerName();
       const pronouns = resolvePronouns(who);
 
-      const skipBtn = document.getElementById("ls-skip-intro-btn");
-      if (skipBtn) skipBtn.style.display = "none";
       showTravelerBadge(false);
 
       document.getElementById("ls-stage")?.remove();
@@ -6965,10 +6931,16 @@ const LAMP_ART = [
       return payload;
     }
 
+    const PIXEL_SUN_SVG = '<svg viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="5" y="0" width="1" height="2"/><rect x="2" y="2" width="1" height="1"/><rect x="8" y="2" width="1" height="1"/><rect x="4" y="3" width="3" height="1"/><rect x="3" y="4" width="5" height="3"/><rect x="0" y="5" width="2" height="1"/><rect x="9" y="5" width="2" height="1"/><rect x="4" y="7" width="3" height="1"/><rect x="2" y="8" width="1" height="1"/><rect x="8" y="8" width="1" height="1"/><rect x="5" y="9" width="1" height="2"/></svg>';
+    const PIXEL_MOON_SVG = '<svg viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="5" y="1" width="3" height="1"/><rect x="3" y="2" width="4" height="1"/><rect x="2" y="3" width="4" height="1"/><rect x="2" y="4" width="3" height="3"/><rect x="2" y="7" width="4" height="1"/><rect x="3" y="8" width="4" height="1"/><rect x="5" y="9" width="3" height="1"/></svg>';
+
     function applyTheme(dark) {
       document.documentElement.classList.toggle("dark", dark);
       document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-      document.getElementById("btn-theme").textContent = dark ? "light" : "dark"; const lt = document.getElementById("ls-theme-btn"); if (lt) lt.textContent = dark ? "light" : "dark";
+      const icon = dark ? PIXEL_SUN_SVG : PIXEL_MOON_SVG;
+      const label = dark ? "Switch to light mode" : "Switch to dark mode";
+      const bt = document.getElementById("btn-theme"); if (bt) { bt.innerHTML = icon; bt.setAttribute("aria-label", label); bt.setAttribute("title", label); }
+      const lt = document.getElementById("ls-theme-btn"); if (lt) { lt.innerHTML = icon; lt.setAttribute("aria-label", label); lt.setAttribute("title", label); }
       const mt = document.getElementById("meta-theme-color"); if (mt) mt.setAttribute("content", dark ? "#000000" : "#FFFFFF");
       lotGroundCanvas = buildLotGroundGrid(dark); initStarfield();
     }
